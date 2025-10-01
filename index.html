@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Themed Calculator</title>
+  <style>
+    :root {
+      --bg: #fff;
+      --text: #333;
+      --op-color: #8000ff;
+      --btn-bg: #f7f7f7;
+      --btn-func: #ede2ff;
+      --btn-op: #8000ff;
+      --btn-op-text: #fff;
+      --shadow: rgba(128,0,255,0.25);
+    }
+
+    body.dark {
+      --bg: #111;
+      --text: #eee;
+      --op-color: #c084fc;
+      --btn-bg: #222;
+      --btn-func: #372948;
+      --btn-op: #a855f7;
+      --btn-op-text: #fff;
+      --shadow: rgba(168,85,247,0.5);
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    .calc {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .screen {
+      text-align: right;
+      padding: 5vh 5vw;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      position: relative;
+    }
+
+    .menu-btn, .theme-btn {
+      position: absolute;
+      top: 1vh;
+      background: var(--bg);
+      border: 2px solid var(--op-color);
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      cursor: pointer;
+      color: var(--op-color);
+      box-shadow: 0 3px 8px var(--shadow);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .menu-btn { left: 1vw; }
+    .theme-btn { right: 1vw; }
+    .menu-btn:hover, .theme-btn:hover {
+      background: var(--btn-func);
+      transform: scale(1.1);
+    }
+
+    .operation {
+      font-size: 3vh;
+      color: var(--op-color);
+      min-height: 1.5rem;
+    }
+    .value {
+      font-size: 8vh;
+      font-weight: bold;
+      overflow-x: auto;
+      white-space: nowrap;
+      color: var(--text);
+      text-shadow: 0 0 6px var(--shadow);
+    }
+
+    .pad {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2vh;
+      padding: 2vh 2vw;
+      flex: 2;
+    }
+
+    button {
+      height: 10vh;
+      border-radius: 16px;
+      border: none;
+      font-size: 4vh;
+      cursor: pointer;
+      font-weight: bold;
+      transition: transform 0.1s ease, filter 0.2s ease, background 0.3s ease;
+      box-shadow: 0 4px 10px var(--shadow);
+    }
+    button:active {
+      transform: scale(0.95);
+      filter: brightness(1.15);
+    }
+    .btn-num {
+      background: var(--btn-bg);
+      color: var(--text);
+    }
+    .btn-func {
+      background: var(--btn-func);
+      color: var(--op-color);
+    }
+    .btn-op {
+      background: var(--btn-op);
+      color: var(--btn-op-text);
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+    .btn-zero {
+      grid-column: span 2;
+      text-align: left;
+      padding-left: 5vw;
+    }
+
+    /* History sidebar */
+    .history {
+      position: fixed;
+      top: 0;
+      left: -320px;
+      width: 300px;
+      height: 100%;
+      background: var(--bg);
+      border-right: 3px solid var(--op-color);
+      box-shadow: 5px 0 15px var(--shadow);
+      overflow-y: auto;
+      transition: left 0.3s ease, background 0.3s ease;
+      padding: 1rem;
+      z-index: 15;
+      box-sizing: border-box;
+    }
+    .history.open {
+      left: 0;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--op-color);
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .history h2 {
+      margin: 0;
+      font-size: 1.4rem;
+      color: var(--op-color);
+    }
+    .close-history {
+      background: transparent;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--op-color);
+    }
+    .clear-history {
+      background: var(--op-color);
+      border: none;
+      color: #fff;
+      padding: 0.3rem 0.6rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      border-radius: 6px;
+      transition: background 0.2s ease;
+    }
+    .clear-history:hover {
+      filter: brightness(0.9);
+    }
+    .history-entry {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--shadow);
+      font-size: 1.1rem;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="calc">
+    <!-- History sidebar -->
+    <div id="history" class="history">
+      <div class="history-header">
+        <h2>History</h2>
+        <div>
+          <button id="clear-history" class="clear-history">Clear</button>
+          <button id="close-history" class="close-history">❌</button>
+        </div>
+      </div>
+      <div id="history-list"></div>
+    </div>
+
+    <!-- Calculator screen -->
+    <div class="screen">
+      <button class="menu-btn" id="menu-btn">☰</button>
+      <button class="theme-btn" id="theme-btn">🌙</button>
+      <div id="operation" class="operation"></div>
+      <div id="display" class="value">0</div>
+    </div>
+
+    <!-- Calculator pad -->
+    <div class="pad">
+      <button class="btn-func" data-action="clear">AC</button>
+      <button class="btn-func" data-action="toggle">+/-</button>
+      <button class="btn-func" data-action="percent">%</button>
+      <button class="btn-op" data-action="operator" data-value="÷">÷</button>
+
+      <button class="btn-num" data-action="number" data-value="7">7</button>
+      <button class="btn-num" data-action="number" data-value="8">8</button>
+      <button class="btn-num" data-action="number" data-value="9">9</button>
+      <button class="btn-op" data-action="operator" data-value="×">×</button>
+
+      <button class="btn-num" data-action="number" data-value="4">4</button>
+      <button class="btn-num" data-action="number" data-value="5">5</button>
+      <button class="btn-num" data-action="number" data-value="6">6</button>
+      <button class="btn-op" data-action="operator" data-value="-">-</button>
+
+      <button class="btn-num" data-action="number" data-value="1">1</button>
+      <button class="btn-num" data-action="number" data-value="2">2</button>
+      <button class="btn-num" data-action="number" data-value="3">3</button>
+      <button class="btn-op" data-action="operator" data-value="+">+</button>
+
+      <button class="btn-num btn-zero" data-action="number" data-value="0">0</button>
+      <button class="btn-num" data-action="decimal">.</button>
+      <button class="btn-op" data-action="equal">=</button>
+    </div>
+  </div>
+
+  <script>
+    const displayEl = document.getElementById("display");
+    const operationEl = document.getElementById("operation");
+    const historyEl = document.getElementById("history");
+    const historyListEl = document.getElementById("history-list");
+    const menuBtn = document.getElementById("menu-btn");
+    const themeBtn = document.getElementById("theme-btn");
+    const clearHistoryBtn = document.getElementById("clear-history");
+    const closeHistoryBtn = document.getElementById("close-history");
+
+    let current = "0";
+    let previous = null;
+    let operator = null;
+    let shouldReset = false;
+    let history = [];
+
+    function updateDisplay() {
+      displayEl.textContent = current;
+      operationEl.textContent = previous && operator ? `${previous} ${operator}` : "";
+    }
+
+    function inputNumber(num) {
+      if (shouldReset) {
+        current = num;
+        shouldReset = false;
+      } else {
+        current = current === "0" ? num : current + num;
+      }
+      updateDisplay();
+    }
+
+    function inputDecimal() {
+      if (!current.includes(".")) current += ".";
+      updateDisplay();
+    }
+
+    function clearAll() {
+      current = "0";
+      previous = null;
+      operator = null;
+      shouldReset = false;
+      updateDisplay();
+    }
+
+    function toggleSign() {
+      if (current !== "0") current = (parseFloat(current) * -1).toString();
+      updateDisplay();
+    }
+
+    function percent() {
+      current = (parseFloat(current) / 100).toString();
+      updateDisplay();
+    }
+
+    function setOperator(op) {
+      if (previous !== null && !shouldReset) compute();
+      previous = current;
+      operator = op;
+      shouldReset = true;
+      updateDisplay();
+    }
+
+    function compute() {
+      if (previous === null || operator === null) return;
+      const a = parseFloat(previous);
+      const b = parseFloat(current);
+      let result;
+      switch (operator) {
+        case "+": result = a + b; break;
+        case "-": result = a - b; break;
+        case "×": result = a * b; break;
+        case "÷": result = b !== 0 ? a / b : "Error"; break;
+      }
+      if (result !== "Error") {
+        history.unshift(`${previous} ${operator} ${current} = ${result}`);
+        renderHistory();
+      }
+      current = result.toString();
+      previous = null;
+      operator = null;
+      shouldReset = true;
+      updateDisplay();
+    }
+
+    function renderHistory() {
+      historyListEl.innerHTML = history.length
+        ? history.map(entry => `<div class="history-entry">${entry}</div>`).join("")
+        : "<p style='opacity:0.6;'>No history</p>";
+    }
+
+    clearHistoryBtn.addEventListener("click", () => {
+      history = [];
+      renderHistory();
+    });
+
+    closeHistoryBtn.addEventListener("click", () => {
+      historyEl.classList.remove("open");
+    });
+
+    document.querySelectorAll(".pad button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const action = btn.dataset.action;
+        const val = btn.dataset.value;
+        switch (action) {
+          case "number": inputNumber(val); break;
+          case "decimal": inputDecimal(); break;
+          case "clear": clearAll(); break;
+          case "toggle": toggleSign(); break;
+          case "percent": percent(); break;
+          case "operator": setOperator(val); break;
+          case "equal": compute(); break;
+        }
+      });
+    });
+
+    updateDisplay();
+
+    // Keyboard support
+    document.addEventListener("keydown", (event) => {
+      const key = event.key;
+      if (key >= "0" && key <= "9") inputNumber(key);
+      else if (key === ".") inputDecimal();
+      else if (key === "Enter" || key === "=") compute();
+      else if (key === "Backspace") {
+        current = current.length > 1 ? current.slice(0, -1) : "0";
+        updateDisplay();
+      } else if (key === "Delete" || key === "Escape") clearAll();
+      else if (key === "+") setOperator("+");
+      else if (key === "-") setOperator("-");
+      else if (key === "*" || key.toLowerCase() === "x") setOperator("×");
+      else if (key === "/") setOperator("÷");
+      else if (key === "%") percent();
+    });
+
+    // Menu toggle
+    menuBtn.addEventListener("click", () => {
+      historyEl.classList.toggle("open");
+    });
+
+    // Theme toggle
+    themeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      themeBtn.textContent = document.body.classList.contains("dark") ? "🌞" : "🌙";
+    });
+  </script>
+</body>
+</html>
